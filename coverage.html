@@ -1,0 +1,676 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>ci: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/davidmontoyago/pulumi-gcp-github-registry/deploy/ci/env.go (0.0%)</option>
+				
+				<option value="file1">github.com/davidmontoyago/pulumi-gcp-github-registry/deploy/ci/registry.go (74.8%)</option>
+				
+				<option value="file2">github.com/davidmontoyago/pulumi-gcp-github-registry/main.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">no coverage</span>
+				<span class="cov1">low coverage</span>
+				<span class="cov2">*</span>
+				<span class="cov3">*</span>
+				<span class="cov4">*</span>
+				<span class="cov5">*</span>
+				<span class="cov6">*</span>
+				<span class="cov7">*</span>
+				<span class="cov8">*</span>
+				<span class="cov9">*</span>
+				<span class="cov10">high coverage</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// Package ci contains the infra required to setup a Github Actions pipeline with secure access to GCP
+package ci
+
+import (
+        "fmt"
+        "log"
+
+        "github.com/kelseyhightower/envconfig"
+)
+
+// Config holds all the configuration from environment variables
+type Config struct {
+        GCPProject string `envconfig:"GCP_PROJECT" required:"true"`
+        // Supports both single region (e.g. us-central1, us-east1, etc.) and multi-region (e.g. us, europe, asia)
+        GCPRegion string `envconfig:"GCP_REGION" required:"true"`
+        // Repository location for Artifact Registry. Defaults to GCP_REGION but can be overridden for multi-region (e.g. us, europe, asia)
+        RepositoryLocation string `envconfig:"REPOSITORY_LOCATION" default:""`
+        AllowedRepoURL     string `envconfig:"ALLOWED_REPO_URL" default:"https://github.com/davidmontoyago/pulumi-gcp-github-registry"`
+        // Repository owner (username or organization) for additional security constraints
+        RepositoryOwner string `envconfig:"REPOSITORY_OWNER" default:""`
+        // Repository owner numeric ID for additional security constraints (recommended)
+        RepositoryOwnerID string `envconfig:"REPOSITORY_OWNER_ID" default:""`
+        // Repository numeric ID for additional security constraints (recommended)
+        RepositoryID             string `envconfig:"REPOSITORY_ID" default:""`
+        IdentityPoolProviderName string `envconfig:"IDENTITY_POOL_PROVIDER_NAME" default:"github-actions-provider"`
+        ResourcePrefix           string `envconfig:"RESOURCE_PREFIX" default:"ci"`
+        RepositoryName           string `envconfig:"REPOSITORY_NAME" default:"registry"`
+        CreateServiceAccount     bool   `envconfig:"CREATE_SERVICE_ACCOUNT" default:"false"`
+        ProtectResources         bool   `envconfig:"PROTECT_RESOURCES" default:"false"`
+        // Number of recent images to retain
+        RecentImageRetentionCount int `envconfig:"RECENT_IMAGE_RETENTION_COUNT" default:"10"`
+        // Number of days (in duration format) after which old images are deleted
+        OldImageDeletionDays string `envconfig:"OLD_IMAGE_DELETION_DAYS" default:"30d"`
+        // Number of days after which SBOMs are deleted
+        SBOMRetentionDays int `envconfig:"SBOM_RETENTION_DAYS" default:"365"`
+}
+
+// LoadConfig loads configuration from environment variables
+// All environment variables are required and will cause an error if not set
+func LoadConfig() (*Config, error) <span class="cov0" title="0">{
+        var config Config
+
+        err := envconfig.Process("", &amp;config)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to load configuration from environment variables: %w", err)
+        }</span>
+
+        // Set default repository location to GCP region if not specified
+        <span class="cov0" title="0">if config.RepositoryLocation == "" </span><span class="cov0" title="0">{
+                config.RepositoryLocation = config.GCPRegion
+        }</span>
+
+        <span class="cov0" title="0">log.Printf("Configuration loaded successfully:")
+        log.Printf("  GCP Project: %s", config.GCPProject)
+        log.Printf("  GCP Region: %s", config.GCPRegion)
+        log.Printf("  Repository Location: %s", config.RepositoryLocation)
+        log.Printf("  Resource Prefix: %s", config.ResourcePrefix)
+        log.Printf("  Repository Name: %s", config.RepositoryName)
+        log.Printf("  Allowed Repo URL: %s", config.AllowedRepoURL)
+        log.Printf("  Protect Resources: %t", config.ProtectResources)
+        log.Printf("  Recent Image Retention Count: %d", config.RecentImageRetentionCount)
+        log.Printf("  Old Image Deletion Days: %s", config.OldImageDeletionDays)
+        log.Printf("  SBOM Retention Days: %d", config.SBOMRetentionDays)
+
+        if config.RepositoryOwner != "" </span><span class="cov0" title="0">{
+                log.Printf("  Repository Owner: %s", config.RepositoryOwner)
+        }</span>
+
+        <span class="cov0" title="0">if config.RepositoryOwnerID != "" </span><span class="cov0" title="0">{
+                log.Printf("  Repository Owner ID: %s", config.RepositoryOwnerID)
+        }</span>
+
+        <span class="cov0" title="0">if config.RepositoryID != "" </span><span class="cov0" title="0">{
+                log.Printf("  Repository ID: %s", config.RepositoryID)
+        }</span>
+
+        <span class="cov0" title="0">log.Printf("  Identity Pool Provider Name: %s", config.IdentityPoolProviderName)
+
+        return &amp;config, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">// Package ci contains the infra required to setup a Github Actions pipeline with secure access to GCP
+package ci
+
+import (
+        "fmt"
+
+        namer "github.com/davidmontoyago/commodity-namer"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/artifactregistry"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/iam"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/organizations"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/projects"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/serviceaccount"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/storage"
+        "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+// GithubGoogleRegistry represents the CI/CD infrastructure components
+type GithubGoogleRegistry struct {
+        pulumi.ResourceState
+        namer.Namer
+
+        RegistryURL                 pulumi.StringOutput
+        WorkloadIdentityPool        *iam.WorkloadIdentityPool
+        OidcProvider                *iam.WorkloadIdentityPoolProvider
+        RepositoryPrincipalID       pulumi.StringOutput
+        RepositoryIAMMembers        []*artifactregistry.RepositoryIamMember
+        ProjectIAMMembers           []*projects.IAMMember
+        GitHubActionsServiceAccount *serviceaccount.Account
+        SBOMBucket                  *storage.Bucket
+        SBOMBucketIAMMember         *storage.BucketIAMMember
+
+        // This is the resulting workload identity provider that must be passed in the Github auth action call
+        WorkloadIdentityPoolProviderID pulumi.StringOutput
+
+        repositoryName string
+        config         *Config
+}
+
+// NewGithubGoogleRegistry creates CI/CD infrastructure for GitHub Actions
+func NewGithubGoogleRegistry(ctx *pulumi.Context, config *Config, opts ...pulumi.ResourceOption) (*GithubGoogleRegistry, error) <span class="cov1" title="1">{
+        // Set up Artifact Registry for Docker images
+        registry := &amp;GithubGoogleRegistry{
+                Namer:          namer.New(config.ResourcePrefix, namer.WithReplace()),
+                repositoryName: config.RepositoryName,
+                config:         config,
+        }
+
+        componentName := fmt.Sprintf("%s-%s", config.ResourcePrefix, config.RepositoryName)
+
+        err := ctx.RegisterComponentResource("pulumi-gcp-github-registry:ci:GithubGoogleRegistry", componentName, registry, opts...)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to register component resource: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">err = registry.deploy(ctx)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to deploy component resources: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">return registry, nil</span>
+}
+
+// NewGithubGoogleRegistry creates CI/CD infrastructure for GitHub Actions
+func (r *GithubGoogleRegistry) deploy(ctx *pulumi.Context) error <span class="cov1" title="1">{
+        registryAPI, err := r.enableRegistryAPI(ctx, "artifactregistry", "artifactregistry.googleapis.com")
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to enable Artifact Registry API: %w", err)
+        }</span>
+        // container analysis will be required when uploading the SBOM via gcloud artifacts sbom load
+        <span class="cov1" title="1">_, err = r.enableRegistryAPI(ctx, "containeranalysis", "containeranalysis.googleapis.com")
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to enable Container Analysis API: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">repoResourceName := r.NewResourceName(r.repositoryName, "repo", 63)
+        // The input controls the ID, we just make sure it's valid
+        repositoryID := r.NewResourceName(r.repositoryName, "", 63)
+
+        registry, err := artifactregistry.NewRepository(ctx, repoResourceName, &amp;artifactregistry.RepositoryArgs{
+                RepositoryId: pulumi.String(repositoryID),
+                Location:     pulumi.String(r.config.RepositoryLocation),
+                Project:      pulumi.String(r.config.GCPProject),
+                Description:  pulumi.String("CI/CD Docker image registry"),
+                Format:       pulumi.String("DOCKER"),
+                Labels: pulumi.StringMap{
+                        "managed-by": pulumi.String("pulumi"),
+                        "purpose":    pulumi.String("docker-images"),
+                },
+
+                CleanupPolicies: &amp;artifactregistry.RepositoryCleanupPolicyArray{
+                        &amp;artifactregistry.RepositoryCleanupPolicyArgs{
+                                Id:     pulumi.String("keep-recent-versions"),
+                                Action: pulumi.String("KEEP"),
+                                MostRecentVersions: &amp;artifactregistry.RepositoryCleanupPolicyMostRecentVersionsArgs{
+                                        KeepCount: pulumi.Int(r.config.RecentImageRetentionCount), // keep the X most recent versions
+                                },
+                        },
+                        &amp;artifactregistry.RepositoryCleanupPolicyArgs{
+                                Id:     pulumi.String("delete-old-versions"),
+                                Action: pulumi.String("DELETE"),
+                                Condition: &amp;artifactregistry.RepositoryCleanupPolicyConditionArgs{
+                                        OlderThan: pulumi.String(r.config.OldImageDeletionDays), // delete versions older than configured days
+                                        TagState:  pulumi.String("ANY"),
+                                },
+                        },
+                },
+        },
+                pulumi.Parent(r),
+                pulumi.Protect(r.config.ProtectResources),
+                pulumi.DependsOn([]pulumi.Resource{registryAPI}),
+        )
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create artifact registry repository: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">repoName := extractRepoName(r.config.AllowedRepoURL)
+
+        // Create OIDC provider for GitHub Actions
+        oidcProvider, workloadIdentityPool, err := r.newGithubActionsOIDCProvider(ctx, r.config, repoName)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create OIDC provider for GitHub Actions: %w", err)
+        }</span>
+
+        // Create service account and bind it to workload identity pool
+        <span class="cov1" title="1">repoPrincipalID := pulumi.Sprintf(
+                "principalSet://iam.googleapis.com/%s/attribute.repository/%s",
+                workloadIdentityPool.Name,
+                repoName,
+        )
+
+        // Grant IAM permissions to the pipeline
+        repoIAMMembers, projectIAMMembers, err := r.grantPipelineIAM(ctx, r.config, registry, repoPrincipalID)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to grant IAM permissions to the pipeline: %w", err)
+        }</span>
+
+        // Create SBOM bucket for storing Software Bill of Materials
+        <span class="cov1" title="1">sbomBucket, sbomBucketIAMMember, err := r.createSBOMsBucket(ctx, r.config, repoPrincipalID)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create SBOM bucket: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">var githubActionsSA *serviceaccount.Account
+        if r.config.CreateServiceAccount </span><span class="cov0" title="0">{
+                githubActionsSA, err = r.newServiceAccountForDelegation(ctx, r.config)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to create service account for delegation: %w", err)
+                }</span>
+        }
+
+        // Create the registry URL
+        <span class="cov1" title="1">registryURL := pulumi.Sprintf("%s-docker.pkg.dev/%s/%s", pulumi.String(r.config.RepositoryLocation), pulumi.String(r.config.GCPProject), registry.RepositoryId)
+
+        // Create the workload identity provider ID to set in the Github auth action
+        // Numeric project ID is required
+        project, err := organizations.GetProject(ctx, "get-project", pulumi.ID(r.config.GCPProject), nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to get project numeric ID: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">workloadIdentityPoolProviderID := pulumi.Sprintf(
+                "projects/%s/locations/global/workloadIdentityPools/%s/providers/%s",
+                project.Number,
+                workloadIdentityPool.WorkloadIdentityPoolId,
+                oidcProvider.WorkloadIdentityPoolProviderId,
+        )
+
+        // Set the outputs
+        r.RegistryURL = registryURL
+        r.WorkloadIdentityPoolProviderID = workloadIdentityPoolProviderID
+        r.RepositoryPrincipalID = repoPrincipalID
+        r.RepositoryIAMMembers = repoIAMMembers
+        r.ProjectIAMMembers = projectIAMMembers
+        r.WorkloadIdentityPool = workloadIdentityPool
+        r.OidcProvider = oidcProvider
+        r.GitHubActionsServiceAccount = githubActionsSA
+        r.SBOMBucket = sbomBucket
+        r.SBOMBucketIAMMember = sbomBucketIAMMember
+
+        return nil</span>
+}
+
+// grantPipelineIAM grants IAM permissions to the GitHub Actions pipeline
+func (r *GithubGoogleRegistry) grantPipelineIAM(ctx *pulumi.Context, config *Config, registry *artifactregistry.Repository, repoPrincipalID pulumi.StringOutput) ([]*artifactregistry.RepositoryIamMember, []*projects.IAMMember, error) <span class="cov1" title="1">{
+        // Repository-level roles (assigned to the specific repository)
+        repoRoles := []string{
+                "roles/artifactregistry.writer",
+        }
+
+        // Project-level roles (assigned at the project level)
+        projectRoles := []string{
+                // SBOM generation for container images
+                // See: https://cloud.google.com/artifact-analysis/docs/generate-store-sboms
+                "roles/containeranalysis.notes.editor",
+                "roles/containeranalysis.occurrences.editor",
+                "roles/storage.bucketViewer",
+        }
+
+        // Assign repository-level IAM roles
+        repoIAMMembers := make([]*artifactregistry.RepositoryIamMember, 0, len(repoRoles))
+
+        for _, role := range repoRoles </span><span class="cov1" title="1">{
+                bindingName := fmt.Sprintf("%s-repo-iam-%s", config.ResourcePrefix, role)
+
+                member, err := artifactregistry.NewRepositoryIamMember(ctx, bindingName, &amp;artifactregistry.RepositoryIamMemberArgs{
+                        Repository: registry.Name,
+                        Location:   pulumi.String(config.RepositoryLocation),
+                        Project:    pulumi.String(config.GCPProject),
+                        Role:       pulumi.String(role),
+                        Member:     repoPrincipalID,
+                }, pulumi.Parent(r))
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, nil, fmt.Errorf("failed to create repository IAM member: %w", err)
+                }</span>
+
+                <span class="cov1" title="1">repoIAMMembers = append(repoIAMMembers, member)</span>
+        }
+
+        // Assign project-level IAM roles
+        <span class="cov1" title="1">projectIAMMembers := make([]*projects.IAMMember, 0, len(projectRoles))
+
+        for _, role := range projectRoles </span><span class="cov10" title="3">{
+                bindingName := fmt.Sprintf("%s-project-iam-%s", config.ResourcePrefix, role)
+
+                member, err := projects.NewIAMMember(ctx, bindingName, &amp;projects.IAMMemberArgs{
+                        Project: pulumi.String(config.GCPProject),
+                        Role:    pulumi.String(role),
+                        Member:  repoPrincipalID,
+                }, pulumi.Parent(r))
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, nil, fmt.Errorf("failed to create project IAM member: %w", err)
+                }</span>
+
+                <span class="cov10" title="3">projectIAMMembers = append(projectIAMMembers, member)</span>
+        }
+
+        <span class="cov1" title="1">return repoIAMMembers, projectIAMMembers, nil</span>
+}
+
+// createSBOMsBucket creates a GCS bucket for storing SBOMs with proper IAM permissions
+func (r *GithubGoogleRegistry) createSBOMsBucket(ctx *pulumi.Context, config *Config, repoPrincipalID pulumi.StringOutput) (*storage.Bucket, *storage.BucketIAMMember, error) <span class="cov1" title="1">{
+        // Default bucket name for SBOMs: artifacts-{project-id}-sbom
+        bucketName := fmt.Sprintf("artifacts-%s-sbom", config.GCPProject)
+
+        // Create the bucket with best practices for security and compliance
+        bucket, err := storage.NewBucket(ctx, bucketName, &amp;storage.BucketArgs{
+                Name:         pulumi.String(bucketName),
+                Location:     pulumi.String(config.GCPRegion),
+                Project:      pulumi.String(config.GCPProject),
+                ForceDestroy: pulumi.Bool(false), // Prevent accidental deletion
+                Versioning: &amp;storage.BucketVersioningArgs{
+                        Enabled: pulumi.Bool(true), // Enable versioning for audit trail
+                },
+                LifecycleRules: storage.BucketLifecycleRuleArray{
+                        &amp;storage.BucketLifecycleRuleArgs{
+                                Action: &amp;storage.BucketLifecycleRuleActionArgs{
+                                        Type: pulumi.String("Delete"),
+                                },
+                                Condition: &amp;storage.BucketLifecycleRuleConditionArgs{
+                                        Age: pulumi.Int(config.SBOMRetentionDays), // Keep SBOMs for configured days
+                                },
+                        },
+                },
+                Labels: pulumi.StringMap{
+                        "purpose":    pulumi.String("sbom-storage"),
+                        "managed-by": pulumi.String("pulumi"),
+                },
+                // Prevent public access to the bucket for security
+                PublicAccessPrevention: pulumi.String("enforced"),
+                // Enable Uniform Bucket Level Access (UBLA) for enhanced security
+                // This is required for SBOMs and prevents ACL-based access control
+                UniformBucketLevelAccess: pulumi.Bool(true),
+        }, pulumi.Parent(r))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create SBOM bucket: %w", err)
+        }</span>
+
+        // Grant object admin role to the repository principal for SBOM uploads
+        <span class="cov1" title="1">bucketIAMMember, err := storage.NewBucketIAMMember(ctx, fmt.Sprintf("%s-sbom-bucket-iam", config.ResourcePrefix), &amp;storage.BucketIAMMemberArgs{
+                Bucket: bucket.Name,
+                Role:   pulumi.String("roles/storage.objectAdmin"),
+                Member: repoPrincipalID,
+        }, pulumi.Parent(r))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create SBOM bucket IAM member: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">return bucket, bucketIAMMember, nil</span>
+}
+
+func capToMax(identityProviderName string, maxLen int) string <span class="cov6" title="2">{
+        if len(identityProviderName) &gt; maxLen </span><span class="cov6" title="2">{
+                identityProviderName = identityProviderName[:maxLen]
+        }</span>
+
+        <span class="cov6" title="2">return identityProviderName</span>
+}
+
+// newGithubActionsOIDCProvider creates a new OIDC provider for GitHub Actions
+func (r *GithubGoogleRegistry) newGithubActionsOIDCProvider(ctx *pulumi.Context, config *Config, repoName string) (*iam.WorkloadIdentityPoolProvider, *iam.WorkloadIdentityPool, error) <span class="cov1" title="1">{
+        // Create OIDC workload identity pool for GitHub Actions
+        identityPoolName := fmt.Sprintf("%s-github-actions-pool", config.ResourcePrefix)
+        identityPoolName = capToMax(identityPoolName, 32)
+
+        identityPool, err := iam.NewWorkloadIdentityPool(ctx, identityPoolName, &amp;iam.WorkloadIdentityPoolArgs{
+                WorkloadIdentityPoolId: pulumi.String(identityPoolName),
+                Project:                pulumi.String(config.GCPProject),
+                DisplayName:            pulumi.String("GitHub Actions Workload Pool"),
+                Description:            pulumi.String("Workload identity pool for GitHub Actions"),
+                Disabled:               pulumi.Bool(false),
+        }, pulumi.Parent(r))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create OIDC provider for GitHub Actions: %w", err)
+        }</span>
+
+        // Create OIDC provider for GitHub Actions
+        <span class="cov1" title="1">identityProviderName := fmt.Sprintf("%s-%s", config.ResourcePrefix, config.IdentityPoolProviderName)
+        identityProviderName = capToMax(identityProviderName, 32)
+
+        oidcProvider, err := iam.NewWorkloadIdentityPoolProvider(ctx, identityProviderName, &amp;iam.WorkloadIdentityPoolProviderArgs{
+                WorkloadIdentityPoolId:         identityPool.WorkloadIdentityPoolId,
+                WorkloadIdentityPoolProviderId: pulumi.String(identityProviderName),
+                Project:                        pulumi.String(config.GCPProject),
+                DisplayName:                    pulumi.String("GitHub Actions OIDC Provider"),
+                Description:                    pulumi.String("OIDC provider for GitHub Actions"),
+                Disabled:                       pulumi.Bool(false),
+                AttributeMapping: pulumi.StringMap{
+                        "google.subject":                pulumi.String("assertion.sub"),
+                        "attribute.repository":          pulumi.String("assertion.repository"),
+                        "attribute.repository_owner":    pulumi.String("assertion.repository_owner"),
+                        "attribute.repository_owner_id": pulumi.String("assertion.repository_owner_id"),
+                        "attribute.repository_id":       pulumi.String("assertion.repository_id"),
+                        "attribute.actor":               pulumi.String("assertion.actor"),
+                        "attribute.ref":                 pulumi.String("assertion.ref"),
+                        "attribute.sha":                 pulumi.String("assertion.sha"),
+                        "attribute.workflow":            pulumi.String("assertion.workflow"),
+                        "attribute.head_ref":            pulumi.String("assertion.head_ref"),
+                        "attribute.base_ref":            pulumi.String("assertion.base_ref"),
+                        "attribute.aud":                 pulumi.String("assertion.aud"),
+                },
+                Oidc: &amp;iam.WorkloadIdentityPoolProviderOidcArgs{
+                        IssuerUri: pulumi.String("https://token.actions.githubusercontent.com"),
+                },
+                AttributeCondition: pulumi.String(buildAttributeCondition(repoName, config)),
+        }, pulumi.Parent(r))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create OIDC provider for GitHub Actions: %w", err)
+        }</span>
+
+        <span class="cov1" title="1">return oidcProvider, identityPool, nil</span>
+}
+
+// newServiceAccountForDelegation creates a service account and binds it to the workload identity pool
+func (r *GithubGoogleRegistry) newServiceAccountForDelegation(ctx *pulumi.Context, config *Config) (*serviceaccount.Account, error) <span class="cov0" title="0">{
+        // Create a service account for GitHub Actions
+        serviceAccountName := fmt.Sprintf("%s-github-actions-sa", config.ResourcePrefix)
+        serviceAccountName = capToMax(serviceAccountName, 30)
+
+        githubActionsSA, err := serviceaccount.NewAccount(ctx, serviceAccountName, &amp;serviceaccount.AccountArgs{
+                AccountId:   pulumi.String(serviceAccountName),
+                Project:     pulumi.String(config.GCPProject),
+                DisplayName: pulumi.String("GitHub Actions Service Account"),
+                Description: pulumi.String("Service account for GitHub Actions CI/CD"),
+        }, pulumi.Parent(r))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create service account for delegation: %w", err)
+        }</span>
+
+        // Bind the service account to the workload identity pool
+        // This allows the service account to be impersonated by the workload identity pool
+        <span class="cov0" title="0">_, err = serviceaccount.NewIAMMember(ctx, fmt.Sprintf("%s-workload-identity-user", config.ResourcePrefix), &amp;serviceaccount.IAMMemberArgs{
+                ServiceAccountId: githubActionsSA.Name,
+                Role:             pulumi.String("roles/iam.workloadIdentityUser"),
+                Member:           pulumi.Sprintf("serviceAccount:%s", githubActionsSA.Email),
+        }, pulumi.Parent(r))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create service account IAM member: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">return githubActionsSA, nil</span>
+}
+
+func (r *GithubGoogleRegistry) enableRegistryAPI(ctx *pulumi.Context, name, api string) (*projects.Service, error) <span class="cov6" title="2">{
+        service, err := projects.NewService(ctx, r.NewResourceName(name, "api", 63), &amp;projects.ServiceArgs{
+                Project:                  pulumi.String(r.config.GCPProject),
+                Service:                  pulumi.String(api),
+                DisableOnDestroy:         pulumi.Bool(false),
+                DisableDependentServices: pulumi.Bool(false),
+        },
+                pulumi.Parent(r),
+                pulumi.RetainOnDelete(true),
+        )
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to enable %s API: %w", name, err)
+        }</span>
+
+        <span class="cov6" title="2">return service, nil</span>
+}
+
+// extractRepoName extracts the repository name from a GitHub URL
+func extractRepoName(repoURL string) string <span class="cov1" title="1">{
+        if len(repoURL) &gt; 19 &amp;&amp; repoURL[:19] == "https://github.com/" </span><span class="cov1" title="1">{
+                return repoURL[19:]
+        }</span>
+
+        <span class="cov0" title="0">return repoURL</span>
+}
+
+// buildAttributeCondition creates a secure attribute condition for the OIDC provider
+func buildAttributeCondition(repoName string, config *Config) string <span class="cov1" title="1">{
+        // Start with repository constraint
+        condition := fmt.Sprintf(`attribute.repository == "%s"`, repoName)
+
+        // Add repository owner constraint if provided
+        if config.RepositoryOwner != "" </span><span class="cov1" title="1">{
+                condition += fmt.Sprintf(` &amp;&amp; attribute.repository_owner == "%s"`, config.RepositoryOwner)
+        }</span>
+
+        // Add repository owner ID constraint if provided (recommended for security)
+        <span class="cov1" title="1">if config.RepositoryOwnerID != "" </span><span class="cov1" title="1">{
+                condition += fmt.Sprintf(` &amp;&amp; attribute.repository_owner_id == "%s"`, config.RepositoryOwnerID)
+        }</span>
+
+        // Add repository ID constraint if provided (recommended for security)
+        <span class="cov1" title="1">if config.RepositoryID != "" </span><span class="cov1" title="1">{
+                condition += fmt.Sprintf(` &amp;&amp; attribute.repository_id == "%s"`, config.RepositoryID)
+        }</span>
+
+        <span class="cov1" title="1">return condition</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">// Package main is the executor for the CI/CD infrastructure
+package main
+
+import (
+        "log"
+
+        "github.com/davidmontoyago/pulumi-gcp-github-registry/deploy/ci"
+        "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+func main() <span class="cov0" title="0">{
+        pulumi.Run(func(ctx *pulumi.Context) error </span><span class="cov0" title="0">{
+                // Load configuration from environment variables
+                config, err := ci.LoadConfig()
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+
+                // Log the stack and project for verification
+                <span class="cov0" title="0">log.Printf("Deploying to stack: %s", ctx.Stack())
+                log.Printf("GCP Project: %s", config.GCPProject)
+                log.Printf("GCP Region: %s", config.GCPRegion)
+
+                // Create CI/CD infrastructure
+                ciInfra, err := ci.NewGithubGoogleRegistry(ctx, config)
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+
+                // Export the outputs for use in CI/CD
+                <span class="cov0" title="0">ctx.Export("registryURL", ciInfra.RegistryURL)
+                ctx.Export("workloadIdentityPoolID", pulumi.ToSecret(ciInfra.WorkloadIdentityPool.ID()))
+                ctx.Export("workloadIdentityProviderID", pulumi.ToSecret(ciInfra.OidcProvider.ID()))
+                ctx.Export("workloadIdentityProviderCondition", ciInfra.OidcProvider.AttributeCondition)
+                ctx.Export("repositoryWorkloadID", ciInfra.RepositoryPrincipalID)
+                ctx.Export("sbomBucketName", ciInfra.SBOMBucket.Name)
+
+                if config.CreateServiceAccount </span><span class="cov0" title="0">{
+                        ctx.Export("serviceAccountEmail", pulumi.ToSecret(ciInfra.GitHubActionsServiceAccount.Email))
+                }</span>
+
+                <span class="cov0" title="0">log.Println("CI/CD infrastructure deployment loaded and ready!")
+
+                return nil</span>
+        })
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
